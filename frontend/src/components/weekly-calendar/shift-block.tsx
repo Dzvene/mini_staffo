@@ -1,4 +1,7 @@
+import { Link } from '@tanstack/react-router'
+
 type ShiftBlockProps = {
+  shiftId: string
   startHour: number
   startMinute: number
   endHour: number
@@ -13,6 +16,7 @@ const formatTime = (hour: number, minute: number): string =>
   `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`
 
 export const ShiftBlock = ({
+  shiftId,
   startHour,
   startMinute,
   endHour,
@@ -27,8 +31,10 @@ export const ShiftBlock = ({
   const isUnderCovered = assigned < desired
 
   return (
-    <div
-      className={`absolute inset-x-1 overflow-hidden rounded-md border px-2 py-1 text-xs ${
+    <Link
+      to="/shifts/$shiftId"
+      params={{ shiftId }}
+      className={`absolute inset-x-1 overflow-hidden rounded-md border px-2 py-1 text-xs transition-opacity hover:opacity-80 ${
         isUnderCovered
           ? 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200'
           : 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-200'
@@ -49,6 +55,6 @@ export const ShiftBlock = ({
           {staffNames.join(', ')}
         </div>
       )}
-    </div>
+    </Link>
   )
 }

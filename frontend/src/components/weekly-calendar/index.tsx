@@ -77,6 +77,7 @@ export const WeeklyCalendar = ({ bop, eop, shifts, coverageMap }: WeeklyCalendar
                 return (
                   <ShiftBlock
                     key={shift.id}
+                    shiftId={shift.id}
                     startHour={shift.startHour}
                     startMinute={shift.startMinute}
                     endHour={shift.endHour}
