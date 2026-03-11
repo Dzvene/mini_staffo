@@ -91,7 +91,9 @@
     "deleted": "Schedule deleted.",
     "deleteConfirmTitle": "Delete Schedule",
     "deleteConfirmDescription": "Are you sure you want to delete this schedule? This action cannot be undone.",
-    "shifts": "Shifts"
+    "shifts": "Shifts",
+    "weekView": "Week View",
+    "tableView": "Table View"
   },
   "shift": {
     "startsAt": "Starts At",

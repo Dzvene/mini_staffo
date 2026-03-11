@@ -9,7 +9,13 @@ import {
   PlusIcon,
   TrashIcon,
 } from '@phosphor-icons/react'
-import type { GetShiftsParams } from '@/generated/schemas'
+import type {
+  GetApplicationsParams,
+  GetShiftsParams,
+  UserItem,
+} from '@/generated/schemas'
+import * as JsonApi from '@/domains/json-api'
+import * as User from '@/domains/user'
 import {
   getGetSchedulesIdQueryKey,
   getGetSchedulesQueryKey,
@@ -18,6 +24,7 @@ import {
   usePutSchedulesIdPublish,
 } from '@/generated/api/schedules/schedules'
 import { useGetShifts } from '@/generated/api/shifts/shifts'
+import { useGetApplications } from '@/generated/api/applications/applications'
 import { useAuth } from '@/lib/auth'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -40,6 +47,7 @@ import {
 } from '@/components/ui/dialog'
 import { ScheduleFormDialog } from '@/components/schedule-form-dialog'
 import { ShiftFormDialog } from '@/components/shift-form-dialog'
+import { WeeklyCalendar } from '@/components/weekly-calendar'
 
 export const Route = createFileRoute('/_authenticated/schedules/$scheduleId')({
   component: ScheduleDetailPage,
@@ -54,6 +62,7 @@ function ScheduleDetailPage() {
 
   const canManageSchedules = isAdmin || isManager
 
+  const [viewMode, setViewMode] = useState<'week' | 'table'>('week')
   const [editDialogOpen, setEditDialogOpen] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [createShiftDialogOpen, setCreateShiftDialogOpen] = useState(false)
@@ -64,8 +73,37 @@ function ScheduleDetailPage() {
 
   const { data: shiftsData } = useGetShifts({
     'filter[schedule_id_eq]': scheduleId,
+    'page[size]': 100,
   } as GetShiftsParams)
   const scheduleShifts = shiftsData?.data ?? []
+
+  const { data: applicationsData } = useGetApplications({
+    'filter[schedule_id_eq]': scheduleId,
+    'page[size]': 100,
+    include: 'user',
+  } as GetApplicationsParams)
+  const applications = applicationsData?.data ?? []
+  const includedUsers = JsonApi.buildIncludedMap<UserItem>(
+    applicationsData?.included,
+    'user',
+  )
+
+  const shiftCoverageMap = new Map<string, { assigned: number; staffNames: string[] }>()
+  for (const app of applications) {
+    if (app.attributes?.state !== 'assigned') continue
+    const shiftId = app.relationships?.shift?.data?.id
+    if (!shiftId) continue
+
+    const entry = shiftCoverageMap.get(shiftId) ?? { assigned: 0, staffNames: [] }
+    entry.assigned += 1
+
+    const userId = app.relationships?.user?.data?.id
+    const user = userId ? includedUsers.get(userId) : undefined
+    if (user?.attributes) {
+      entry.staffNames.push(User.fullName(user.attributes))
+    }
+    shiftCoverageMap.set(shiftId, entry)
+  }
 
   const schedule = data?.data
   const attrs = schedule?.attributes
@@ -112,7 +150,7 @@ function ScheduleDetailPage() {
   }
 
   return (
-    <div className="container mx-auto max-w-2xl px-4 py-8">
+    <div className="container mx-auto max-w-6xl px-4 py-8">
       <div className="mb-6">
         <Link
           to="/schedules"
@@ -203,53 +241,79 @@ function ScheduleDetailPage() {
 
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-lg font-semibold">{t('schedule.shifts')}</h2>
-        {canManageSchedules && isDraft ? (
-          <Button size="sm" onClick={() => setCreateShiftDialogOpen(true)}>
-            <PlusIcon className="size-4" />
-            {t('shift.create')}
+        <div className="flex gap-2">
+          <Button
+            variant={viewMode === 'week' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setViewMode('week')}
+          >
+            {t('schedule.weekView')}
           </Button>
-        ) : null}
+          <Button
+            variant={viewMode === 'table' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setViewMode('table')}
+          >
+            {t('schedule.tableView')}
+          </Button>
+          {canManageSchedules && isDraft ? (
+            <Button size="sm" onClick={() => setCreateShiftDialogOpen(true)}>
+              <PlusIcon className="size-4" />
+              {t('shift.create')}
+            </Button>
+          ) : null}
+        </div>
       </div>
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{'ID'}</TableHead>
-              <TableHead>{t('shift.startsAt')}</TableHead>
-              <TableHead>{t('shift.endsAt')}</TableHead>
-              <TableHead>{t('shift.desiredCoverage')}</TableHead>
-              <TableHead>{t('shift.note')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {scheduleShifts.length ? (
-              scheduleShifts.map((shift) => (
-                <TableRow key={shift.id}>
-                  <TableCell>
-                    <Link
-                      to="/shifts/$shiftId"
-                      params={{ shiftId: shift.id ?? '' }}
-                      className="font-medium hover:underline"
-                    >
-                      {shift.id}
-                    </Link>
-                  </TableCell>
-                  <TableCell>{shift.attributes?.starts_at}</TableCell>
-                  <TableCell>{shift.attributes?.ends_at}</TableCell>
-                  <TableCell>{shift.attributes?.desired_coverage}</TableCell>
-                  <TableCell>{shift.attributes?.note ?? '-'}</TableCell>
-                </TableRow>
-              ))
-            ) : (
+
+      {viewMode === 'week' && attrs?.bop && attrs.eop ? (
+        <WeeklyCalendar
+          bop={attrs.bop}
+          eop={attrs.eop}
+          shifts={scheduleShifts}
+          coverageMap={shiftCoverageMap}
+        />
+      ) : (
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center">
-                  {t('common.noResults')}
-                </TableCell>
+                <TableHead>{'ID'}</TableHead>
+                <TableHead>{t('shift.startsAt')}</TableHead>
+                <TableHead>{t('shift.endsAt')}</TableHead>
+                <TableHead>{t('shift.desiredCoverage')}</TableHead>
+                <TableHead>{t('shift.note')}</TableHead>
               </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+            </TableHeader>
+            <TableBody>
+              {scheduleShifts.length ? (
+                scheduleShifts.map((shift) => (
+                  <TableRow key={shift.id}>
+                    <TableCell>
+                      <Link
+                        to="/shifts/$shiftId"
+                        params={{ shiftId: shift.id ?? '' }}
+                        className="font-medium hover:underline"
+                      >
+                        {shift.id}
+                      </Link>
+                    </TableCell>
+                    <TableCell>{shift.attributes?.starts_at}</TableCell>
+                    <TableCell>{shift.attributes?.ends_at}</TableCell>
+                    <TableCell>{shift.attributes?.desired_coverage}</TableCell>
+                    <TableCell>{shift.attributes?.note ?? '-'}</TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={5} className="h-24 text-center">
+                    {t('common.noResults')}
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      )}
 
       <ScheduleFormDialog
         open={editDialogOpen}
