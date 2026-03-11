@@ -9,15 +9,17 @@ import {
   groupShiftsByDay,
   parseShifts,
 } from './utils'
+import type { ShiftCoverage } from './types'
 import type { ShiftItem } from '@/generated/schemas'
 
 type WeeklyCalendarProps = {
   bop: string
   eop: string
   shifts: ShiftItem[]
+  coverageMap: Map<string, ShiftCoverage>
 }
 
-export const WeeklyCalendar = ({ bop, eop, shifts }: WeeklyCalendarProps) => {
+export const WeeklyCalendar = ({ bop, eop, shifts, coverageMap }: WeeklyCalendarProps) => {
   const days = buildDayColumns(bop, eop)
   const hours = getHourLabels(HOUR_START, HOUR_END)
   const gridHeight = TOTAL_HOURS * 60
@@ -69,19 +71,23 @@ export const WeeklyCalendar = ({ bop, eop, shifts }: WeeklyCalendarProps) => {
                 />
               ))}
 
-              {dayShifts.map((shift) => (
-                <ShiftBlock
-                  key={shift.id}
-                  startHour={shift.startHour}
-                  startMinute={shift.startMinute}
-                  endHour={shift.endHour}
-                  endMinute={shift.endMinute}
-                  assigned={0}
-                  desired={shift.desired}
-                  staffNames={[]}
-                  gridStartHour={HOUR_START}
-                />
-              ))}
+              {dayShifts.map((shift) => {
+                const coverage = coverageMap.get(shift.id)
+
+                return (
+                  <ShiftBlock
+                    key={shift.id}
+                    startHour={shift.startHour}
+                    startMinute={shift.startMinute}
+                    endHour={shift.endHour}
+                    endMinute={shift.endMinute}
+                    assigned={coverage?.assigned ?? 0}
+                    desired={shift.desired}
+                    staffNames={coverage?.staffNames ?? []}
+                    gridStartHour={HOUR_START}
+                  />
+                )
+              })}
             </div>
           )
         })}

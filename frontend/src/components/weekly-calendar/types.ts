@@ -13,3 +13,8 @@ export type CalendarShift = {
   desired: number
   dateKey: string
 }
+
+export type ShiftCoverage = {
+  assigned: number
+  staffNames: string[]
+}

@@ -9,7 +9,13 @@ import {
   PlusIcon,
   TrashIcon,
 } from '@phosphor-icons/react'
-import type { GetShiftsParams } from '@/generated/schemas'
+import type {
+  GetApplicationsParams,
+  GetShiftsParams,
+  UserItem,
+} from '@/generated/schemas'
+import * as JsonApi from '@/domains/json-api'
+import * as User from '@/domains/user'
 import {
   getGetSchedulesIdQueryKey,
   getGetSchedulesQueryKey,
@@ -18,6 +24,7 @@ import {
   usePutSchedulesIdPublish,
 } from '@/generated/api/schedules/schedules'
 import { useGetShifts } from '@/generated/api/shifts/shifts'
+import { useGetApplications } from '@/generated/api/applications/applications'
 import { useAuth } from '@/lib/auth'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -65,8 +72,37 @@ function ScheduleDetailPage() {
 
   const { data: shiftsData } = useGetShifts({
     'filter[schedule_id_eq]': scheduleId,
+    'page[size]': 100,
   } as GetShiftsParams)
   const scheduleShifts = shiftsData?.data ?? []
+
+  const { data: applicationsData } = useGetApplications({
+    'filter[schedule_id_eq]': scheduleId,
+    'page[size]': 100,
+    include: 'user',
+  } as GetApplicationsParams)
+  const applications = applicationsData?.data ?? []
+  const includedUsers = JsonApi.buildIncludedMap<UserItem>(
+    applicationsData?.included,
+    'user',
+  )
+
+  const shiftCoverageMap = new Map<string, { assigned: number; staffNames: string[] }>()
+  for (const app of applications) {
+    if (app.attributes?.state !== 'assigned') continue
+    const shiftId = app.relationships?.shift?.data?.id
+    if (!shiftId) continue
+
+    const entry = shiftCoverageMap.get(shiftId) ?? { assigned: 0, staffNames: [] }
+    entry.assigned += 1
+
+    const userId = app.relationships?.user?.data?.id
+    const user = userId ? includedUsers.get(userId) : undefined
+    if (user?.attributes) {
+      entry.staffNames.push(User.fullName(user.attributes))
+    }
+    shiftCoverageMap.set(shiftId, entry)
+  }
 
   const schedule = data?.data
   const attrs = schedule?.attributes
@@ -204,7 +240,12 @@ function ScheduleDetailPage() {
 
       {attrs?.bop && attrs.eop ? (
         <div className="mb-8">
-          <WeeklyCalendar bop={attrs.bop} eop={attrs.eop} shifts={scheduleShifts} />
+          <WeeklyCalendar
+            bop={attrs.bop}
+            eop={attrs.eop}
+            shifts={scheduleShifts}
+            coverageMap={shiftCoverageMap}
+          />
         </div>
       ) : null}
 
