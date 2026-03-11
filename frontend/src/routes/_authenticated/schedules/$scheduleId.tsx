@@ -62,6 +62,7 @@ function ScheduleDetailPage() {
 
   const canManageSchedules = isAdmin || isManager
 
+  const [viewMode, setViewMode] = useState<'week' | 'table'>('week')
   const [editDialogOpen, setEditDialogOpen] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [createShiftDialogOpen, setCreateShiftDialogOpen] = useState(false)
@@ -238,66 +239,81 @@ function ScheduleDetailPage() {
         </CardContent>
       </Card>
 
-      {attrs?.bop && attrs.eop ? (
-        <div className="mb-8">
-          <WeeklyCalendar
-            bop={attrs.bop}
-            eop={attrs.eop}
-            shifts={scheduleShifts}
-            coverageMap={shiftCoverageMap}
-          />
-        </div>
-      ) : null}
-
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-lg font-semibold">{t('schedule.shifts')}</h2>
-        {canManageSchedules && isDraft ? (
-          <Button size="sm" onClick={() => setCreateShiftDialogOpen(true)}>
-            <PlusIcon className="size-4" />
-            {t('shift.create')}
+        <div className="flex gap-2">
+          <Button
+            variant={viewMode === 'week' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setViewMode('week')}
+          >
+            {t('schedule.weekView')}
           </Button>
-        ) : null}
+          <Button
+            variant={viewMode === 'table' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setViewMode('table')}
+          >
+            {t('schedule.tableView')}
+          </Button>
+          {canManageSchedules && isDraft ? (
+            <Button size="sm" onClick={() => setCreateShiftDialogOpen(true)}>
+              <PlusIcon className="size-4" />
+              {t('shift.create')}
+            </Button>
+          ) : null}
+        </div>
       </div>
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{'ID'}</TableHead>
-              <TableHead>{t('shift.startsAt')}</TableHead>
-              <TableHead>{t('shift.endsAt')}</TableHead>
-              <TableHead>{t('shift.desiredCoverage')}</TableHead>
-              <TableHead>{t('shift.note')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {scheduleShifts.length ? (
-              scheduleShifts.map((shift) => (
-                <TableRow key={shift.id}>
-                  <TableCell>
-                    <Link
-                      to="/shifts/$shiftId"
-                      params={{ shiftId: shift.id ?? '' }}
-                      className="font-medium hover:underline"
-                    >
-                      {shift.id}
-                    </Link>
-                  </TableCell>
-                  <TableCell>{shift.attributes?.starts_at}</TableCell>
-                  <TableCell>{shift.attributes?.ends_at}</TableCell>
-                  <TableCell>{shift.attributes?.desired_coverage}</TableCell>
-                  <TableCell>{shift.attributes?.note ?? '-'}</TableCell>
-                </TableRow>
-              ))
-            ) : (
+
+      {viewMode === 'week' && attrs?.bop && attrs.eop ? (
+        <WeeklyCalendar
+          bop={attrs.bop}
+          eop={attrs.eop}
+          shifts={scheduleShifts}
+          coverageMap={shiftCoverageMap}
+        />
+      ) : (
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center">
-                  {t('common.noResults')}
-                </TableCell>
+                <TableHead>{'ID'}</TableHead>
+                <TableHead>{t('shift.startsAt')}</TableHead>
+                <TableHead>{t('shift.endsAt')}</TableHead>
+                <TableHead>{t('shift.desiredCoverage')}</TableHead>
+                <TableHead>{t('shift.note')}</TableHead>
               </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+            </TableHeader>
+            <TableBody>
+              {scheduleShifts.length ? (
+                scheduleShifts.map((shift) => (
+                  <TableRow key={shift.id}>
+                    <TableCell>
+                      <Link
+                        to="/shifts/$shiftId"
+                        params={{ shiftId: shift.id ?? '' }}
+                        className="font-medium hover:underline"
+                      >
+                        {shift.id}
+                      </Link>
+                    </TableCell>
+                    <TableCell>{shift.attributes?.starts_at}</TableCell>
+                    <TableCell>{shift.attributes?.ends_at}</TableCell>
+                    <TableCell>{shift.attributes?.desired_coverage}</TableCell>
+                    <TableCell>{shift.attributes?.note ?? '-'}</TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={5} className="h-24 text-center">
+                    {t('common.noResults')}
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      )}
 
       <ScheduleFormDialog
         open={editDialogOpen}

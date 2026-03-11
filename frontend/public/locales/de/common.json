@@ -91,7 +91,9 @@
     "deleted": "Dienstplan gelöscht.",
     "deleteConfirmTitle": "Dienstplan löschen",
     "deleteConfirmDescription": "Sind Sie sicher, dass Sie diesen Dienstplan löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.",
-    "shifts": "Schichten"
+    "shifts": "Schichten",
+    "weekView": "Wochenansicht",
+    "tableView": "Tabellenansicht"
   },
   "shift": {
     "startsAt": "Beginnt um",
