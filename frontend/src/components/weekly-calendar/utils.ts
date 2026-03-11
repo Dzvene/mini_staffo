@@ -55,13 +55,37 @@ export const groupShiftsByDay = (
   return grouped
 }
 
-export const HOUR_START = 6
-export const HOUR_END = 22
-export const TOTAL_HOURS = HOUR_END - HOUR_START
+export type TimeRange = {
+  startHour: number
+  endHour: number
+  totalHours: number
+}
+
+const DEFAULT_START = 8
+const DEFAULT_END = 18
+
+export const getTimeRange = (shifts: CalendarShift[]): TimeRange => {
+  if (shifts.length === 0) {
+    return { startHour: DEFAULT_START, endHour: DEFAULT_END, totalHours: DEFAULT_END - DEFAULT_START }
+  }
+
+  let min = 24
+  let max = 0
+  for (const s of shifts) {
+    if (s.startHour < min) min = s.startHour
+    const end = s.endMinute > 0 ? s.endHour + 1 : s.endHour
+    if (end > max) max = end
+  }
+
+  const startHour = Math.max(0, min - 1)
+  const endHour = Math.min(24, max + 1)
+
+  return { startHour, endHour, totalHours: endHour - startHour }
+}
 
 export const getHourLabels = (startHour: number, endHour: number): string[] => {
   const labels: string[] = []
-  for (let h = startHour; h <= endHour; h++) {
+  for (let h = startHour; h < endHour; h++) {
     labels.push(`${h.toString().padStart(2, '0')}:00`)
   }
   return labels

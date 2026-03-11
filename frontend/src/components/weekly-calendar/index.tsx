@@ -1,11 +1,8 @@
 import { ShiftBlock } from './shift-block'
-
 import {
-  HOUR_END,
-  HOUR_START,
-  TOTAL_HOURS,
   buildDayColumns,
   getHourLabels,
+  getTimeRange,
   groupShiftsByDay,
   parseShifts,
 } from './utils'
@@ -21,10 +18,11 @@ type WeeklyCalendarProps = {
 
 export const WeeklyCalendar = ({ bop, eop, shifts, coverageMap }: WeeklyCalendarProps) => {
   const days = buildDayColumns(bop, eop)
-  const hours = getHourLabels(HOUR_START, HOUR_END)
-  const gridHeight = TOTAL_HOURS * 60
   const calendarShifts = parseShifts(shifts)
   const shiftsByDay = groupShiftsByDay(calendarShifts)
+  const { startHour, endHour, totalHours } = getTimeRange(calendarShifts)
+  const hours = getHourLabels(startHour, endHour)
+  const gridHeight = totalHours * 60
 
   return (
     <div className="rounded-lg border">
@@ -85,7 +83,7 @@ export const WeeklyCalendar = ({ bop, eop, shifts, coverageMap }: WeeklyCalendar
                     assigned={coverage?.assigned ?? 0}
                     desired={shift.desired}
                     staffNames={coverage?.staffNames ?? []}
-                    gridStartHour={HOUR_START}
+                    gridStartHour={startHour}
                   />
                 )
               })}
