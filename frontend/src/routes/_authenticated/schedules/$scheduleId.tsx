@@ -40,6 +40,7 @@ import {
 } from '@/components/ui/dialog'
 import { ScheduleFormDialog } from '@/components/schedule-form-dialog'
 import { ShiftFormDialog } from '@/components/shift-form-dialog'
+import { WeeklyCalendar } from '@/components/weekly-calendar'
 
 export const Route = createFileRoute('/_authenticated/schedules/$scheduleId')({
   component: ScheduleDetailPage,
@@ -112,7 +113,7 @@ function ScheduleDetailPage() {
   }
 
   return (
-    <div className="container mx-auto max-w-2xl px-4 py-8">
+    <div className="container mx-auto max-w-6xl px-4 py-8">
       <div className="mb-6">
         <Link
           to="/schedules"
@@ -200,6 +201,12 @@ function ScheduleDetailPage() {
           </dl>
         </CardContent>
       </Card>
+
+      {attrs?.bop && attrs.eop ? (
+        <div className="mb-8">
+          <WeeklyCalendar bop={attrs.bop} eop={attrs.eop} />
+        </div>
+      ) : null}
 
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-lg font-semibold">{t('schedule.shifts')}</h2>
