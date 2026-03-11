@@ -1,3 +1,5 @@
+import { ShiftBlock } from './shift-block'
+
 import {
   HOUR_END,
   HOUR_START,
@@ -44,7 +46,7 @@ export const WeeklyCalendar = ({ bop, eop }: WeeklyCalendarProps) => {
           ))}
         </div>
 
-        {days.map((day) => (
+        {days.map((day, idx) => (
           <div
             key={day.dateKey}
             className="relative border-l"
@@ -57,6 +59,19 @@ export const WeeklyCalendar = ({ bop, eop }: WeeklyCalendarProps) => {
                 style={{ top: `${i * 60}px` }}
               />
             ))}
+
+            {idx === 0 && (
+              <ShiftBlock
+                startHour={9}
+                startMinute={0}
+                endHour={17}
+                endMinute={0}
+                assigned={1}
+                desired={2}
+                staffNames={['John Doe']}
+                gridStartHour={HOUR_START}
+              />
+            )}
           </div>
         ))}
       </div>
