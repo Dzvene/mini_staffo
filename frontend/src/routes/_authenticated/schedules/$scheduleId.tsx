@@ -204,7 +204,7 @@ function ScheduleDetailPage() {
 
       {attrs?.bop && attrs.eop ? (
         <div className="mb-8">
-          <WeeklyCalendar bop={attrs.bop} eop={attrs.eop} />
+          <WeeklyCalendar bop={attrs.bop} eop={attrs.eop} shifts={scheduleShifts} />
         </div>
       ) : null}
 

@@ -1,4 +1,5 @@
-import type { DayColumn } from './types'
+import type { ShiftItem } from '@/generated/schemas'
+import type { CalendarShift, DayColumn } from './types'
 
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -22,6 +23,36 @@ export const buildDayColumns = (bop: string, eop: string): DayColumn[] => {
   }
 
   return columns
+}
+
+export const parseShifts = (shifts: ShiftItem[]): CalendarShift[] =>
+  shifts
+    .filter((s) => s.id && s.attributes?.starts_at && s.attributes.ends_at)
+    .map((s) => {
+      const start = new Date(s.attributes!.starts_at!)
+      const end = new Date(s.attributes!.ends_at!)
+
+      return {
+        id: s.id!,
+        startHour: start.getHours(),
+        startMinute: start.getMinutes(),
+        endHour: end.getHours(),
+        endMinute: end.getMinutes(),
+        desired: s.attributes!.desired_coverage ?? 0,
+        dateKey: toDateKey(start),
+      }
+    })
+
+export const groupShiftsByDay = (
+  shifts: CalendarShift[],
+): Map<string, CalendarShift[]> => {
+  const grouped = new Map<string, CalendarShift[]>()
+  for (const shift of shifts) {
+    const existing = grouped.get(shift.dateKey) ?? []
+    existing.push(shift)
+    grouped.set(shift.dateKey, existing)
+  }
+  return grouped
 }
 
 export const HOUR_START = 6

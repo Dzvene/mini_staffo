@@ -6,17 +6,23 @@ import {
   TOTAL_HOURS,
   buildDayColumns,
   getHourLabels,
+  groupShiftsByDay,
+  parseShifts,
 } from './utils'
+import type { ShiftItem } from '@/generated/schemas'
 
 type WeeklyCalendarProps = {
   bop: string
   eop: string
+  shifts: ShiftItem[]
 }
 
-export const WeeklyCalendar = ({ bop, eop }: WeeklyCalendarProps) => {
+export const WeeklyCalendar = ({ bop, eop, shifts }: WeeklyCalendarProps) => {
   const days = buildDayColumns(bop, eop)
   const hours = getHourLabels(HOUR_START, HOUR_END)
   const gridHeight = TOTAL_HOURS * 60
+  const calendarShifts = parseShifts(shifts)
+  const shiftsByDay = groupShiftsByDay(calendarShifts)
 
   return (
     <div className="rounded-lg border">
@@ -46,34 +52,39 @@ export const WeeklyCalendar = ({ bop, eop }: WeeklyCalendarProps) => {
           ))}
         </div>
 
-        {days.map((day, idx) => (
-          <div
-            key={day.dateKey}
-            className="relative border-l"
-            style={{ height: `${gridHeight}px` }}
-          >
-            {hours.map((label, i) => (
-              <div
-                key={label}
-                className="border-b border-dashed border-muted absolute w-full"
-                style={{ top: `${i * 60}px` }}
-              />
-            ))}
+        {days.map((day) => {
+          const dayShifts = shiftsByDay.get(day.dateKey) ?? []
 
-            {idx === 0 && (
-              <ShiftBlock
-                startHour={9}
-                startMinute={0}
-                endHour={17}
-                endMinute={0}
-                assigned={1}
-                desired={2}
-                staffNames={['John Doe']}
-                gridStartHour={HOUR_START}
-              />
-            )}
-          </div>
-        ))}
+          return (
+            <div
+              key={day.dateKey}
+              className="relative border-l"
+              style={{ height: `${gridHeight}px` }}
+            >
+              {hours.map((label, i) => (
+                <div
+                  key={label}
+                  className="border-b border-dashed border-muted absolute w-full"
+                  style={{ top: `${i * 60}px` }}
+                />
+              ))}
+
+              {dayShifts.map((shift) => (
+                <ShiftBlock
+                  key={shift.id}
+                  startHour={shift.startHour}
+                  startMinute={shift.startMinute}
+                  endHour={shift.endHour}
+                  endMinute={shift.endMinute}
+                  assigned={0}
+                  desired={shift.desired}
+                  staffNames={[]}
+                  gridStartHour={HOUR_START}
+                />
+              ))}
+            </div>
+          )
+        })}
       </div>
     </div>
   )
